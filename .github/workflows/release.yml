@@ -1,0 +1,71 @@
+name: build-release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install pymupdf ezdxf shapely pyinstaller
+
+      - name: Build CLI
+        run: |
+          pyinstaller --onefile --noconfirm --clean \
+            --name ricalco-cli${{ matrix.os == 'windows-latest' && '.exe' || '' }} \
+            cli.py
+
+      - name: Build GUI (Windows/macOS)
+        if: matrix.os != 'ubuntu-latest'
+        run: |
+          pyinstaller --onefile --noconfirm --clean --windowed \
+            --name ricalco-gui${{ matrix.os == 'windows-latest' && '.exe' || '' }} \
+            gui.py
+
+      - name: Collect artifacts
+        shell: bash
+        run: |
+          mkdir -p dist-pkg
+          cp dist/ricalco-cli* dist-pkg/ 2>/dev/null || true
+          cp dist/ricalco-gui* dist-pkg/ 2>/dev/null || true
+          ls -la dist-pkg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ricalco-${{ matrix.os }}
+          path: dist-pkg/*
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ricalco-*
+          merge-multiple: true
+          path: pkg
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: pkg/*
+          generate_release_notes: true
