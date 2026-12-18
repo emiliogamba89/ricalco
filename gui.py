@@ -21,13 +21,13 @@ try:  # drag&drop opzionale (pip install tkinterdnd2)
 except Exception:
     _HAS_DND = False
 
-# palette
-BG = "#1e2124"
-PANEL = "#26292c"
-FG = "#e8eaed"
-ACCENT = "#4fc3f7"
-DIM = "#9aa0a6"
-OK = "#81c995"
+# palette (tema chiaro unico)
+BG = "#f5f6f7"
+PANEL = "#ffffff"
+FG = "#202124"
+ACCENT = "#1a73e8"
+DIM = "#5f6368"
+OK = "#188038"
 
 
 class App:
@@ -69,11 +69,11 @@ class App:
         style.configure("TLabelframe.Label", background=BG, foreground=ACCENT)
         style.configure("TLabel", background=BG, foreground=FG)
         style.configure("Dim.TLabel", background=BG, foreground=DIM)
-        style.configure("TButton", background=PANEL, foreground=FG, padding=6)
-        style.map("TButton", background=[("active", "#33373b")])
-        style.configure("Accent.TButton", background=ACCENT, foreground="#101214",
+        style.configure("TButton", background="#e8eaed", foreground=FG, padding=6)
+        style.map("TButton", background=[("active", "#d2d5d9")])
+        style.configure("Accent.TButton", background=ACCENT, foreground="#ffffff",
                         padding=8, font=("", 10, "bold"))
-        style.map("Accent.TButton", background=[("active", "#73d0ff")])
+        style.map("Accent.TButton", background=[("active", "#1765cc")])
         style.configure("TCheckbutton", background=BG, foreground=FG)
         style.configure("TRadiobutton", background=BG, foreground=FG)
         style.configure("TEntry", fieldbackground=PANEL, foreground=FG)
