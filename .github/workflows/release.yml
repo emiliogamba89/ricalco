@@ -23,11 +23,13 @@ jobs:
           python-version: "3.11"
 
       - name: Install deps
+        shell: bash
         run: |
           python -m pip install --upgrade pip
           pip install pymupdf ezdxf shapely pyinstaller
 
       - name: Build CLI
+        shell: bash
         run: |
           pyinstaller --onefile --noconfirm --clean \
             --name ricalco-cli${{ matrix.os == 'windows-latest' && '.exe' || '' }} \
@@ -35,6 +37,7 @@ jobs:
 
       - name: Build GUI (Windows/macOS)
         if: matrix.os != 'ubuntu-latest'
+        shell: bash
         run: |
           pyinstaller --onefile --noconfirm --clean --windowed \
             --name ricalco-gui${{ matrix.os == 'windows-latest' && '.exe' || '' }} \
