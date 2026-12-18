@@ -13,7 +13,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from ricalco import __version__, Options, convert, find_oda_converter
-from ricalco.i18n import t, set_lang
+from ricalco.i18n import t, set_lang, get_lang, SUPPORTED
 
 try:  # drag&drop opzionale (pip install tkinterdnd2)
     from tkinterdnd2 import DND_FILES, TkinterDnD
@@ -33,12 +33,30 @@ OK = "#81c995"
 class App:
     def __init__(self, root: tk.Misc):
         self.root = root
-        root.title(f"ricalco {__version__} — " + t("gui_title"))
+        root.title(f"ricalco {__version__}")
         root.geometry("760x600")
         root.minsize(660, 520)
         root.configure(bg=BG)
 
-        style = ttk.Style(root)
+        # stato persistente tra i rebuild (cambio lingua)
+        self.var_pdf = tk.StringVar()
+        self.var_out = tk.StringVar()
+        self.var_pages = tk.StringVar(value="all")
+        self.var_units = tk.StringVar(value="auto")
+        self.var_text = tk.BooleanVar(value=True)
+        self.var_images = tk.BooleanVar(value=True)
+        self.var_fills = tk.StringVar(value="solid")
+        self.var_separate = tk.BooleanVar(value=False)
+        self.var_lang = tk.StringVar(value=get_lang())
+        self.var_status = tk.StringVar()
+        self._log_lines: list[tuple[str, str | None]] = []
+
+        self._setup_style()
+        self.build()
+
+    # ------------------------------------------------------------------ style
+    def _setup_style(self):
+        style = ttk.Style(self.root)
         try:
             style.theme_use("clam")
         except Exception:
@@ -51,8 +69,7 @@ class App:
         style.configure("TLabelframe.Label", background=BG, foreground=ACCENT)
         style.configure("TLabel", background=BG, foreground=FG)
         style.configure("Dim.TLabel", background=BG, foreground=DIM)
-        style.configure("TButton", background=PANEL, foreground=FG,
-                        padding=6)
+        style.configure("TButton", background=PANEL, foreground=FG, padding=6)
         style.map("TButton", background=[("active", "#33373b")])
         style.configure("Accent.TButton", background=ACCENT, foreground="#101214",
                         padding=8, font=("", 10, "bold"))
@@ -62,7 +79,13 @@ class App:
         style.configure("TEntry", fieldbackground=PANEL, foreground=FG)
         style.configure("TCombobox", fieldbackground=PANEL, foreground=FG)
 
-        main = ttk.Frame(root, padding=14)
+    # ------------------------------------------------------------------ build
+    def build(self):
+        for w in self.root.winfo_children():
+            w.destroy()
+        self.root.configure(bg=BG)
+
+        main = ttk.Frame(self.root, padding=14)
         main.pack(fill="both", expand=True)
 
         # ---------------- header
@@ -72,39 +95,41 @@ class App:
                  font=("Segoe UI", 22, "bold")).pack(side="left")
         tk.Label(head, text="  " + t("gui_title"), bg=BG, fg=DIM,
                  font=("Segoe UI", 11)).pack(side="left", pady=(8, 0))
+        # selettore lingua
+        lang_box = ttk.Frame(head)
+        lang_box.pack(side="right")
+        tk.Label(lang_box, text="🌐", bg=BG, fg=DIM).pack(side="left")
+        cb = ttk.Combobox(lang_box, textvariable=self.var_lang, state="readonly",
+                          width=4, values=list(SUPPORTED))
+        cb.pack(side="left")
+        cb.bind("<<ComboboxSelected>>", self.on_lang)
 
         # ---------------- file
         ffile = ttk.LabelFrame(main, text=" " + t("gui_file") + " ", padding=10)
         ffile.pack(fill="x", pady=6)
         ttk.Label(ffile, text=t("gui_src")).grid(row=0, column=0, sticky="w")
-        self.var_pdf = tk.StringVar()
         ttk.Entry(ffile, textvariable=self.var_pdf).grid(
             row=0, column=1, sticky="ew", padx=6)
-        ttk.Button(ffile, text=t("gui_browse"), command=self.pick_pdf).grid(row=0, column=2)
-        ttk.Label(ffile, text=t("gui_out")).grid(row=1, column=0, sticky="w", pady=(6, 0))
-        self.var_out = tk.StringVar()
+        ttk.Button(ffile, text=t("gui_browse"),
+                   command=self.pick_pdf).grid(row=0, column=2)
+        ttk.Label(ffile, text=t("gui_out")).grid(row=1, column=0, sticky="w",
+                                                 pady=(6, 0))
         ttk.Entry(ffile, textvariable=self.var_out).grid(
             row=1, column=1, sticky="ew", padx=6, pady=(6, 0))
-        ttk.Button(ffile, text=t("gui_browse"), command=self.pick_out).grid(
-            row=1, column=2, pady=(6, 0))
+        ttk.Button(ffile, text=t("gui_browse"),
+                   command=self.pick_out).grid(row=1, column=2, pady=(6, 0))
         ffile.columnconfigure(1, weight=1)
 
         # ---------------- opzioni
         fopt = ttk.LabelFrame(main, text=" " + t("gui_opts") + " ", padding=10)
         fopt.pack(fill="x", pady=6)
         ttk.Label(fopt, text=t("gui_pages")).grid(row=0, column=0, sticky="w")
-        self.var_pages = tk.StringVar(value="all")
         ttk.Entry(fopt, textvariable=self.var_pages, width=12).grid(
             row=0, column=1, sticky="w", padx=(2, 14))
         ttk.Label(fopt, text=t("gui_units")).grid(row=0, column=2, sticky="w")
-        self.var_units = tk.StringVar(value="auto")
         ttk.Combobox(fopt, textvariable=self.var_units, state="readonly", width=9,
                      values=["auto", "mm", "cm", "m", "in", "ft", "pt",
                              "unitless"]).grid(row=0, column=3, sticky="w")
-        self.var_text = tk.BooleanVar(value=True)
-        self.var_images = tk.BooleanVar(value=True)
-        self.var_fills = tk.StringVar(value="solid")
-        self.var_separate = tk.BooleanVar(value=False)
         ttk.Checkbutton(fopt, text=t("gui_text"),
                         variable=self.var_text).grid(row=1, column=0, columnspan=2,
                                                      sticky="w", pady=(8, 0))
@@ -133,34 +158,38 @@ class App:
         sb.pack(side="right", fill="y")
         self.txt.tag_configure("ok", foreground=OK)
         self.txt.tag_configure("dim", foreground=DIM)
+        for msg, tag in self._log_lines:
+            self._append(msg, tag)
 
         # ---------------- azioni
         fact = ttk.Frame(main)
         fact.pack(fill="x")
-        self.btn = ttk.Button(fact, text="  " + t("gui_convert") + "  ", style="Accent.TButton",
-                              command=self.start)
+        self.btn = ttk.Button(fact, text="  " + t("gui_convert") + "  ",
+                              style="Accent.TButton", command=self.start)
         self.btn.pack(side="left")
         self.pb = ttk.Progressbar(fact, mode="indeterminate", length=180)
         self.pb.pack(side="left", padx=12)
-        self.var_status = tk.StringVar(value=t("gui_ready"))
         ttk.Label(fact, textvariable=self.var_status, style="Dim.TLabel").pack(
             side="left")
 
-        if find_oda_converter():
-            self._log(t("oda_detected"), "ok")
-        else:
-            self._log(t("oda_missing") + ": opendesign.com/guestfile/oda-file-converter", "dim")
-
         if _HAS_DND:
-            root.drop_target_register(DND_FILES)
-            root.dnd_bind("<<Drop>>", self.on_drop)
+            self.root.drop_target_register(DND_FILES)
+            self.root.dnd_bind("<<Drop>>", self.on_drop)
 
-    # ------------------------------------------------------------ helpers
-    def _log(self, msg: str, tag: str | None = None):
+    # ---------------------------------------------------------------- helpers
+    def on_lang(self, _event=None):
+        set_lang(self.var_lang.get())
+        self.build()
+
+    def _append(self, msg: str, tag: str | None):
         self.txt.configure(state="normal")
         self.txt.insert("end", msg + "\n", tag or ())
         self.txt.see("end")
         self.txt.configure(state="disabled")
+
+    def log(self, msg: str, tag: str | None = None):
+        self._log_lines.append((msg, tag))
+        self._append(msg, tag)
 
     def pick_pdf(self):
         p = filedialog.askopenfilename(
@@ -193,7 +222,7 @@ class App:
         self.btn.configure(state="disabled")
         self.pb.start(12)
         self.var_status.set(t("gui_converting"))
-        self._log(t("gui_converting_log") + f" {pdf}", "dim")
+        self.log(t("gui_converting_log") + f" {pdf}", "dim")
         threading.Thread(target=self._run, args=(pdf,), daemon=True).start()
 
     def _run(self, pdf: str):
@@ -211,13 +240,15 @@ class App:
             )
             out = convert(opts)
             s = opts.stats
-            msg = (f"foglio {s.get('formato_foglio', '?')} · unità "
-                   f"{s.get('unita', '?')} · pagine "
-                   f"{', '.join(str(p) for p in s.get('pagine', []))}\n"
-                   f"cerchi {s.get('cerchi', 0)} · archi {s.get('archi', 0)} · "
-                   f"polilinee {s.get('polilinee', 0)} · riempimenti "
+            msg = (f"{t('sheet')} {s.get('formato_foglio', '?')} · "
+                   f"{t('units')} {s.get('unita', '?')} · "
+                   f"{t('pages')} {', '.join(str(p) for p in s.get('pagine', []))}\n"
+                   f"{t('circles')} {s.get('cerchi', 0)} · {t('arcs')} "
+                   f"{s.get('archi', 0)} · {t('polylines')} "
+                   f"{s.get('polilinee', 0)} · {t('fills')} "
                    f"{s.get('riempimenti', 0)}\n"
-                   f"testi {s.get('testi', 0)} · immagini {s.get('immagini', 0)}")
+                   f"{t('texts')} {s.get('testi', 0)} · {t('images')} "
+                   f"{s.get('immagini', 0)}")
             self.root.after(0, lambda: self._done(out, msg, None))
         except Exception as e:
             err = "".join(traceback.format_exception(e)).strip()
@@ -228,13 +259,13 @@ class App:
         self.btn.configure(state="normal")
         if err:
             self.var_status.set(t("gui_err"))
-            self._log("ERRORE:\n" + err)
+            self.log("ERRORE:\n" + err)
             messagebox.showerror(t("gui_err_conv"), err)
             return
         self.var_status.set(t("gui_completed"))
-        self._log(msg, "ok")
-        self._log(f"Output: {out}", "ok")
-        messagebox.showinfo(t("gui_done"), f"{out}")
+        self.log(msg, "ok")
+        self.log(f"Output: {out}", "ok")
+        messagebox.showinfo(t("gui_done"), out)
 
 
 def main():
