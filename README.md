@@ -1,0 +1,102 @@
+# vettoriale — Convertitore PDF → DXF/DWG vettoriale
+
+Convertitore **locale** (nessun upload, nessun limite di dimensione, nessuna
+quota giornaliera) che trasforma PDF vettoriali in disegni CAD modificabili.
+
+A differenza dei convertitori che rasterizzano e ri-tracciano, `vettoriale`
+**interpreta direttamente le primitive vettoriali del PDF** (segmenti, Bézier,
+testo, immagini) e le ricostruisce come entità CAD native. Il risultato non è
+una "fotocopia" ma un disegno vero: linee, archi, cerchi e testo editabili.
+
+## Perché la qualità è alta
+
+| PDF (content stream)            | → DXF (entità native)                |
+|---------------------------------|--------------------------------------|
+| segmenti collegati              | `LWPOLYLINE` (fuse, non spezzettate) |
+| Bézier a curvatura costante     | `CIRCLE` / `ARC` veri (fit min. quadrati) |
+| profili linea+arco              | `LWPOLYLINE` con **bulge** (archi nativi) |
+| testo con font/altezza/rotazione| `TEXT` editabili, stili TrueType     |
+| colori stroke                   | colori **ACI** AutoCAD + layer        |
+| spessori penna                  | `lineweight` DXF                      |
+| dash pattern                    | linetype custom                       |
+| riempimenti (strisce scanline)  | `HATCH` solid con unione esatta (shapely) |
+| immagini                       | `IMAGE` con matrice di posizionamento |
+
+In più:
+- **unità reali**: rileva il formato foglio (A0–A4, ANSI, Letter) e imposta
+  mm/pollici reali (`$INSUNITS`);
+- **multi-pagina**: pagine affiancate nel model space (o file separati);
+- **nero → ACI 7**, il colore "carta" che AutoCAD inverte da solo su fondi
+  chiari/scuri (le linee restano visibili ovunque);
+- nessun tratto reale viene perso: ogni path stroke diventa una polilinea.
+
+## Installazione
+
+```bash
+pip install pymupdf ezdxf shapely        # dipendenze base
+# opzionale, per il rendering di confronto:
+pip install matplotlib
+```
+
+Per l'output **DWG binario** (opzionale) installa
+[ODA File Converter](https://www.opendesign.com/guestfile/oda-file-converter):
+viene rilevato automaticamente e usato per produrre `.dwg`.
+
+## Uso
+
+### Riga di comando
+
+```bash
+python cli.py disegno.pdf                  # -> disegno.dxf
+python cli.py disegno.pdf -o disegno.dwg   # DWG binario (se ODA installato)
+python cli.py disegno.pdf --pages 1,3-5 --units mm
+python cli.py disegno.pdf --separate       # un file per pagina
+python cli.py disegno.pdf --no-text --no-images
+```
+
+### GUI
+
+```bash
+python gui.py
+```
+
+### Da Python
+
+```python
+from vettoriale import Options, convert
+
+out = convert(Options(
+    input_pdf="disegno.pdf",
+    output="disegno.dxf",
+    pages="all",          # o "1,3-5"
+    units="auto",         # auto rileva il formato foglio
+))
+```
+
+## Limiti (onesti)
+
+- Funziona con **PDF vettoriali** (esportati/plottati da CAD). I PDF
+  scansionati/raster non contengono geometria: servirebbe vettorizzazione+OCR
+  (strada diversa, qualità inevitabilmente inferiore).
+- Le ellissime sono approssimate con polilinee ad alta densità.
+- Il testo vettorializzato (caratteri disegnati come curve) esce come
+  geometria, non come `TEXT`.
+
+## Struttura
+
+```
+vettoriale/
+  geom.py       matematica: Bézier, fit cerchio, bulge, semplificazione
+  aci.py        palette 256 colori AutoCAD + matching RGB->ACI
+  extract.py    estrazione primitive dal PDF + trasformazione coordinate
+  recognize.py  riconoscimento: cerchi/archi, riempimenti (unione shapely)
+  writer.py     scrittura DXF: layer, linetype, stili, entità
+  convert.py    pipeline: unità, multi-pagina, immagini, DWG via ODA
+cli.py          riga di comando
+gui.py          interfaccia grafica
+confronto.py    rendering affiancato PDF vs DXF (validazione)
+```
+
+## License
+
+MIT — vedi [LICENSE](LICENSE).

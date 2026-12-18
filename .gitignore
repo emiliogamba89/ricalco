@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Output di conversione
+*_out.dxf
+*_out_img/
+*.dwg
+*.dwl
+*.dwl2
+
+# Esempi / dati di test (non versionare)
+*.pdf
+planimetrie_mio.dxf
+planimetrie_mio_img/
+
+# Immagini di lavoro / diagnostica
+*.png
+!docs/*.png
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
