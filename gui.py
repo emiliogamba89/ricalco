@@ -13,6 +13,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from ricalco import __version__, Options, convert, find_oda_converter
+from ricalco.i18n import t, set_lang
 
 try:  # drag&drop opzionale (pip install tkinterdnd2)
     from tkinterdnd2 import DND_FILES, TkinterDnD
@@ -32,7 +33,7 @@ OK = "#81c995"
 class App:
     def __init__(self, root: tk.Misc):
         self.root = root
-        root.title(f"ricalco {__version__} — PDF → DXF/DWG vettoriale")
+        root.title(f"ricalco {__version__} — " + t("gui_title"))
         root.geometry("760x600")
         root.minsize(660, 520)
         root.configure(bg=BG)
@@ -69,33 +70,33 @@ class App:
         head.pack(fill="x", pady=(0, 10))
         tk.Label(head, text="ricalco", bg=BG, fg=ACCENT,
                  font=("Segoe UI", 22, "bold")).pack(side="left")
-        tk.Label(head, text="  PDF → DXF/DWG vettoriale", bg=BG, fg=DIM,
+        tk.Label(head, text="  " + t("gui_title"), bg=BG, fg=DIM,
                  font=("Segoe UI", 11)).pack(side="left", pady=(8, 0))
 
         # ---------------- file
-        ffile = ttk.LabelFrame(main, text=" File ", padding=10)
+        ffile = ttk.LabelFrame(main, text=" " + t("gui_file") + " ", padding=10)
         ffile.pack(fill="x", pady=6)
-        ttk.Label(ffile, text="PDF sorgente:").grid(row=0, column=0, sticky="w")
+        ttk.Label(ffile, text=t("gui_src")).grid(row=0, column=0, sticky="w")
         self.var_pdf = tk.StringVar()
         ttk.Entry(ffile, textvariable=self.var_pdf).grid(
             row=0, column=1, sticky="ew", padx=6)
-        ttk.Button(ffile, text="Sfoglia…", command=self.pick_pdf).grid(row=0, column=2)
-        ttk.Label(ffile, text="Output:").grid(row=1, column=0, sticky="w", pady=(6, 0))
+        ttk.Button(ffile, text=t("gui_browse"), command=self.pick_pdf).grid(row=0, column=2)
+        ttk.Label(ffile, text=t("gui_out")).grid(row=1, column=0, sticky="w", pady=(6, 0))
         self.var_out = tk.StringVar()
         ttk.Entry(ffile, textvariable=self.var_out).grid(
             row=1, column=1, sticky="ew", padx=6, pady=(6, 0))
-        ttk.Button(ffile, text="Sfoglia…", command=self.pick_out).grid(
+        ttk.Button(ffile, text=t("gui_browse"), command=self.pick_out).grid(
             row=1, column=2, pady=(6, 0))
         ffile.columnconfigure(1, weight=1)
 
         # ---------------- opzioni
-        fopt = ttk.LabelFrame(main, text=" Opzioni ", padding=10)
+        fopt = ttk.LabelFrame(main, text=" " + t("gui_opts") + " ", padding=10)
         fopt.pack(fill="x", pady=6)
-        ttk.Label(fopt, text="Pagine:").grid(row=0, column=0, sticky="w")
+        ttk.Label(fopt, text=t("gui_pages")).grid(row=0, column=0, sticky="w")
         self.var_pages = tk.StringVar(value="all")
         ttk.Entry(fopt, textvariable=self.var_pages, width=12).grid(
             row=0, column=1, sticky="w", padx=(2, 14))
-        ttk.Label(fopt, text="Unità:").grid(row=0, column=2, sticky="w")
+        ttk.Label(fopt, text=t("gui_units")).grid(row=0, column=2, sticky="w")
         self.var_units = tk.StringVar(value="auto")
         ttk.Combobox(fopt, textvariable=self.var_units, state="readonly", width=9,
                      values=["auto", "mm", "cm", "m", "in", "ft", "pt",
@@ -104,24 +105,24 @@ class App:
         self.var_images = tk.BooleanVar(value=True)
         self.var_fills = tk.StringVar(value="solid")
         self.var_separate = tk.BooleanVar(value=False)
-        ttk.Checkbutton(fopt, text="Testo editabile",
+        ttk.Checkbutton(fopt, text=t("gui_text"),
                         variable=self.var_text).grid(row=1, column=0, columnspan=2,
                                                      sticky="w", pady=(8, 0))
-        ttk.Checkbutton(fopt, text="Immagini",
+        ttk.Checkbutton(fopt, text=t("gui_images"),
                         variable=self.var_images).grid(row=1, column=2, columnspan=2,
                                                        sticky="w", pady=(8, 0))
-        ttk.Label(fopt, text="Riempimenti:").grid(row=2, column=0, sticky="w",
+        ttk.Label(fopt, text=t("gui_fills")).grid(row=2, column=0, sticky="w",
                                                   pady=(6, 0))
-        ttk.Radiobutton(fopt, text="solidi (HATCH)", variable=self.var_fills,
+        ttk.Radiobutton(fopt, text=t("gui_fills_solid"), variable=self.var_fills,
                         value="solid").grid(row=2, column=1, sticky="w", pady=(6, 0))
-        ttk.Radiobutton(fopt, text="nessuno", variable=self.var_fills,
+        ttk.Radiobutton(fopt, text=t("gui_fills_none"), variable=self.var_fills,
                         value="none").grid(row=2, column=2, sticky="w", pady=(6, 0))
-        ttk.Checkbutton(fopt, text="Un file DXF per pagina",
+        ttk.Checkbutton(fopt, text=t("gui_separate"),
                         variable=self.var_separate).grid(row=3, column=0, columnspan=4,
                                                          sticky="w", pady=(6, 0))
 
         # ---------------- log
-        flog = ttk.LabelFrame(main, text=" Registro ", padding=6)
+        flog = ttk.LabelFrame(main, text=" " + t("gui_log") + " ", padding=6)
         flog.pack(fill="both", expand=True, pady=6)
         self.txt = tk.Text(flog, height=9, wrap="word", state="disabled",
                            bg=PANEL, fg=FG, insertbackground=FG,
@@ -136,20 +137,19 @@ class App:
         # ---------------- azioni
         fact = ttk.Frame(main)
         fact.pack(fill="x")
-        self.btn = ttk.Button(fact, text="  Converti  ", style="Accent.TButton",
+        self.btn = ttk.Button(fact, text="  " + t("gui_convert") + "  ", style="Accent.TButton",
                               command=self.start)
         self.btn.pack(side="left")
         self.pb = ttk.Progressbar(fact, mode="indeterminate", length=180)
         self.pb.pack(side="left", padx=12)
-        self.var_status = tk.StringVar(value="Pronto.")
+        self.var_status = tk.StringVar(value=t("gui_ready"))
         ttk.Label(fact, textvariable=self.var_status, style="Dim.TLabel").pack(
             side="left")
 
         if find_oda_converter():
-            self._log("ODA File Converter rilevato: verrà prodotto il DWG binario.", "ok")
+            self._log(t("oda_detected"), "ok")
         else:
-            self._log("Per il DWG binario installa ODA File Converter (gratuito): "
-                      "opendesign.com/guestfile/oda-file-converter", "dim")
+            self._log(t("oda_missing") + ": opendesign.com/guestfile/oda-file-converter", "dim")
 
         if _HAS_DND:
             root.drop_target_register(DND_FILES)
@@ -164,7 +164,7 @@ class App:
 
     def pick_pdf(self):
         p = filedialog.askopenfilename(
-            title="Scegli il PDF", filetypes=[("PDF", "*.pdf"), ("Tutti", "*.*")])
+            title=t("gui_choose_pdf"), filetypes=[("PDF", "*.pdf"), ("Tutti", "*.*")])
         if p:
             self.var_pdf.set(p)
             if not self.var_out.get():
@@ -172,7 +172,7 @@ class App:
 
     def pick_out(self):
         p = filedialog.asksaveasfilename(
-            title="Salva come", defaultextension=".dxf",
+            title=t("gui_save_as"), defaultextension=".dxf",
             filetypes=[("DWG", "*.dwg"), ("DXF", "*.dxf")])
         if p:
             self.var_out.set(p)
@@ -188,12 +188,12 @@ class App:
     def start(self):
         pdf = self.var_pdf.get().strip()
         if not pdf or not os.path.exists(pdf):
-            messagebox.showerror("Errore", "Seleziona un file PDF esistente.")
+            messagebox.showerror(t("gui_err"), t("gui_err_sel"))
             return
         self.btn.configure(state="disabled")
         self.pb.start(12)
-        self.var_status.set("Conversione in corso…")
-        self._log(f"Converto: {pdf}", "dim")
+        self.var_status.set(t("gui_converting"))
+        self._log(t("gui_converting_log") + f" {pdf}", "dim")
         threading.Thread(target=self._run, args=(pdf,), daemon=True).start()
 
     def _run(self, pdf: str):
@@ -227,14 +227,14 @@ class App:
         self.pb.stop()
         self.btn.configure(state="normal")
         if err:
-            self.var_status.set("Errore.")
+            self.var_status.set(t("gui_err"))
             self._log("ERRORE:\n" + err)
-            messagebox.showerror("Errore di conversione", err)
+            messagebox.showerror(t("gui_err_conv"), err)
             return
-        self.var_status.set("Completato.")
+        self.var_status.set(t("gui_completed"))
         self._log(msg, "ok")
         self._log(f"Output: {out}", "ok")
-        messagebox.showinfo("Fatto", f"Conversione completata:\n{out}")
+        messagebox.showinfo(t("gui_done"), f"{out}")
 
 
 def main():

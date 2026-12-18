@@ -33,6 +33,8 @@ vero: linee, archi, cerchi e testo **modificabili**.
 
 In più:
 
+- **multilingua**: rileva la lingua dal sistema (it/en/fr/es/de); se non è
+  supportata, usa inglese. Forzabile con `--lang`.
 - **unità reali**: rileva il formato foglio (A0–A4, ANSI, Letter) e imposta mm/pollici reali (`$INSUNITS`);
 - **multi-pagina**: pagine affiancate nel model space (o file separati);
 - **nero → ACI 7**, il colore "carta" che AutoCAD inverte da solo su fondi chiari/scuri;

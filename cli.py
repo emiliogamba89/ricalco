@@ -19,6 +19,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from ricalco import __version__, Options, convert, find_oda_converter
+from ricalco.i18n import t, set_lang, get_lang, SUPPORTED
 
 # ------------------------------------------------------------------ colori --
 
@@ -74,13 +75,16 @@ def main(argv=None) -> int:
                     help="non convertire in DWG binario (solo DXF)")
     ap.add_argument("--version", action="version",
                     version=f"ricalco {__version__}")
+    ap.add_argument("--lang", default=None, choices=list(SUPPORTED),
+                    help="lingua dell'interfaccia (default: dal sistema)")
     ap.add_argument("-q", "--quiet", action="store_true",
                     help="output ridotto")
 
     args = ap.parse_args(argv)
+    set_lang(args.lang)
 
     if not os.path.exists(args.input):
-        print(red(f"Errore: file non trovato: {args.input}"), file=sys.stderr)
+        print(t("err_no_file", p=args.input), file=sys.stderr)
         return 1
 
     if not args.quiet:
@@ -100,7 +104,7 @@ def main(argv=None) -> int:
     )
 
     if not args.quiet:
-        print(f"{dim('sorgente')} {bold(args.input)}")
+        print(dim(t("src")), bold(args.input))
     out = convert(opts)
 
     s = opts.stats
@@ -109,23 +113,22 @@ def main(argv=None) -> int:
         return 0
 
     print()
-    print(green("✓ conversione completata"))
+    print(green("✓ " + t("done")))
     print()
     for f in out.split("; "):
-        print(f"  {dim('file')}  {bold(f)}")
-    print(f"  {dim('foglio')} {s.get('formato_foglio','?')}  "
-          f"{dim('unita')} {s.get('unita','?')}")
-    print(f"  {dim('pagine')} {', '.join(str(p) for p in s.get('pagine', []))}")
+        print(f"  {dim(t('file'))}  {bold(f)}")
+    print(f"  {dim(t('sheet'))} {s.get('formato_foglio','?')}  "
+          f"{dim(t('units'))} {s.get('unita','?')}")
+    print(f"  {dim(t('pages'))} {', '.join(str(p) for p in s.get('pagine', []))}")
     print()
-    print(f"  {cyan(str(s.get('cerchi',0)))} cerchi   "
-          f"{cyan(str(s.get('archi',0)))} archi   "
-          f"{cyan(str(s.get('polilinee',0)))} polilinee")
-    print(f"  {cyan(str(s.get('riempimenti',0)))} riempimenti   "
-          f"{cyan(str(s.get('testi',0)))} testi   "
-          f"{cyan(str(s.get('immagini',0)))} immagini")
+    print(f"  {cyan(str(s.get('cerchi',0)))} {t('circles')}   "
+          f"{cyan(str(s.get('archi',0)))} {t('arcs')}   "
+          f"{cyan(str(s.get('polilinee',0)))} {t('polylines')}")
+    print(f"  {cyan(str(s.get('riempimenti',0)))} {t('fills')}   "
+          f"{cyan(str(s.get('testi',0)))} {t('texts')}   "
+          f"{cyan(str(s.get('immagini',0)))} {t('images')}")
     if "dwg_skipped" in s:
-        print(yellow(f"\n  nota: {s['dwg_skipped']} — installa ODA File "
-                     "Converter per il .dwg binario"))
+        print(yellow(f"\n  nota: {s['dwg_skipped']} — " + t("oda_note")))
     return 0
 
 
