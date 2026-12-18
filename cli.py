@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """
-vettoriale — Convertitore PDF -> DXF/DWG vettoriale ad alta fedelta'.
+ricalco — Convertitore PDF -> DXF/DWG vettoriale ad alta fedelta'.
+
+Ricalca i disegni vettoriali da PDF in geometrie CAD native (polilinee,
+archi, cerchi, testo editabile), senza rasterizzazione.
 
 Uso:
     python cli.py disegno.pdf
@@ -15,12 +18,36 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from vettoriale import Options, convert, find_oda_converter
+from ricalco import __version__, Options, convert, find_oda_converter
+
+# ------------------------------------------------------------------ colori --
+
+_USE_COLOR = sys.stdout.isatty() and os.environ.get("NO_COLOR") is None
+
+
+def _c(code: str, s: str) -> str:
+    return f"\033[{code}m{s}\033[0m" if _USE_COLOR else s
+
+
+def bold(s): return _c("1", s)
+def dim(s):  return _c("2", s)
+def green(s): return _c("32", s)
+def cyan(s):  return _c("36", s)
+def yellow(s): return _c("33", s)
+def red(s):   return _c("31", s)
+
+BANNER = r"""
+   ___  _  __  _    ____    _    ____ ___
+  | _ \/ |/ / | |  / ___|  / \  / ___|_ _|
+  | | /| ' /  | | | |     / _ \| |    | |
+  | |/| . \   | | | |___ / ___ \ |___  | |
+  |_/ |_|\_\  |_|  \____/_/   \_\____|___|
+"""
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
-        prog="vettoriale",
+        prog="ricalco",
         description="Converte PDF vettoriali in DXF/DWG con entita' CAD "
                     "native (polilinee, archi, cerchi, testo editabile).",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
@@ -45,12 +72,20 @@ def main(argv=None) -> int:
                     help="un file DXF per pagina")
     ap.add_argument("--no-dwg", action="store_true",
                     help="non convertire in DWG binario (solo DXF)")
+    ap.add_argument("--version", action="version",
+                    version=f"ricalco {__version__}")
+    ap.add_argument("-q", "--quiet", action="store_true",
+                    help="output ridotto")
 
     args = ap.parse_args(argv)
 
     if not os.path.exists(args.input):
-        print(f"Errore: file non trovato: {args.input}", file=sys.stderr)
+        print(red(f"Errore: file non trovato: {args.input}"), file=sys.stderr)
         return 1
+
+    if not args.quiet:
+        print(cyan(BANNER))
+        print(dim(f"  ricalco {__version__} — PDF -> DXF/DWG vettoriale\n"))
 
     opts = Options(
         input_pdf=args.input,
@@ -64,23 +99,33 @@ def main(argv=None) -> int:
         make_dwg=not args.no_dwg,
     )
 
-    print(f"Converto: {args.input}")
+    if not args.quiet:
+        print(f"{dim('sorgente')} {bold(args.input)}")
     out = convert(opts)
 
     s = opts.stats
+    if args.quiet:
+        print(out)
+        return 0
+
     print()
-    print("=== Risultato ===")
+    print(green("✓ conversione completata"))
+    print()
     for f in out.split("; "):
-        print(f"  file: {f}")
-    print(f"  foglio: {s.get('formato_foglio','?')} | unita': {s.get('unita','?')}")
-    print(f"  pagine convertite: {', '.join(str(p) for p in s.get('pagine', []))}")
-    print(f"  cerchi: {s.get('cerchi',0)} | archi: {s.get('archi',0)} | "
-          f"polilinee: {s.get('polilinee',0)}")
-    print(f"  riempimenti: {s.get('riempimenti',0)} | testi: {s.get('testi',0)} | "
-          f"immagini: {s.get('immagini',0)}")
+        print(f"  {dim('file')}  {bold(f)}")
+    print(f"  {dim('foglio')} {s.get('formato_foglio','?')}  "
+          f"{dim('unita')} {s.get('unita','?')}")
+    print(f"  {dim('pagine')} {', '.join(str(p) for p in s.get('pagine', []))}")
+    print()
+    print(f"  {cyan(str(s.get('cerchi',0)))} cerchi   "
+          f"{cyan(str(s.get('archi',0)))} archi   "
+          f"{cyan(str(s.get('polilinee',0)))} polilinee")
+    print(f"  {cyan(str(s.get('riempimenti',0)))} riempimenti   "
+          f"{cyan(str(s.get('testi',0)))} testi   "
+          f"{cyan(str(s.get('immagini',0)))} immagini")
     if "dwg_skipped" in s:
-        print(f"  nota: {s['dwg_skipped']} — installalo per ottenere .dwg "
-              f"binario (https://www.opendesign.com/guestfile/oda-file-converter)")
+        print(yellow(f"\n  nota: {s['dwg_skipped']} — installa ODA File "
+                     "Converter per il .dwg binario"))
     return 0
 
 

@@ -1,4 +1,4 @@
-"""vettoriale — convertitore PDF -> DXF/DWG vettoriale ad alta fedelta'.
+"""ricalco — convertitore PDF -> DXF/DWG vettoriale ad alta fedelta'.
 
 Interpreta direttamente le primitive vettoriali del PDF (linee, curve
 Bézier, testo, immagini) e le ricostruisce come entita' CAD native:

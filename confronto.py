@@ -49,7 +49,7 @@ if __name__ == "__main__":
 
     dimg = render_dxf(dxf)
     axes[1].imshow(dimg)
-    axes[1].set_title("DXF convertito (vettoriale)")
+    axes[1].set_title("DXF convertito (ricalco)")
     axes[1].axis("off")
 
     plt.tight_layout()

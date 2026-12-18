@@ -1,41 +1,48 @@
-# vettoriale — Convertitore PDF → DXF/DWG vettoriale
+<div align="center">
 
-Convertitore **locale** (nessun upload, nessun limite di dimensione, nessuna
-quota giornaliera) che trasforma PDF vettoriali in disegni CAD modificabili.
+# ricalco
 
-A differenza dei convertitori che rasterizzano e ri-tracciano, `vettoriale`
-**interpreta direttamente le primitive vettoriali del PDF** (segmenti, Bézier,
-testo, immagini) e le ricostruisce come entità CAD native. Il risultato non è
-una "fotocopia" ma un disegno vero: linee, archi, cerchi e testo editabili.
+**Convertitore PDF → DXF/DWG vettoriale ad alta fedeltà**
 
-## Perché la qualità è alta
+*Ricalca i disegni vettoriali da PDF in geometrie CAD native — senza rasterizzazione.*
 
-| PDF (content stream)            | → DXF (entità native)                |
-|---------------------------------|--------------------------------------|
-| segmenti collegati              | `LWPOLYLINE` (fuse, non spezzettate) |
-| Bézier a curvatura costante     | `CIRCLE` / `ARC` veri (fit min. quadrati) |
-| profili linea+arco              | `LWPOLYLINE` con **bulge** (archi nativi) |
-| testo con font/altezza/rotazione| `TEXT` editabili, stili TrueType     |
-| colori stroke                   | colori **ACI** AutoCAD + layer        |
-| spessori penna                  | `lineweight` DXF                      |
-| dash pattern                    | linetype custom                       |
-| riempimenti (strisce scanline)  | `HATCH` solid con unione esatta (shapely) |
-| immagini                       | `IMAGE` con matrice di posizionamento |
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![deps](https://img.shields.io/badge/deps-pymupdf%20·%20ezdxf%20·%20shapely-lightgrey)]()
+
+</div>
+
+---
+
+A differenza dei convertitori che rasterizzano e ri-tracciano, **ricalco** interpreta
+direttamente le primitive vettoriali del PDF (segmenti, Bézier, testo, immagini) e le
+ricostruisce come entità CAD native. Il risultato non è una "fotocopia" ma un disegno
+vero: linee, archi, cerchi e testo **modificabili**.
+
+| PDF (content stream)             | → DXF (entità native)                  |
+|----------------------------------|----------------------------------------|
+| segmenti collegati               | `LWPOLYLINE` (fuse, non spezzettate)   |
+| Bézier a curvatura costante      | `CIRCLE` / `ARC` veri (fit min. quadrati) |
+| profili linea+arco               | `LWPOLYLINE` con **bulge** (archi nativi) |
+| testo con font/altezza/rotazione | `TEXT` editabili, stili TrueType       |
+| colori stroke                    | colori **ACI** AutoCAD + layer         |
+| spessori penna                   | `lineweight` DXF                       |
+| dash pattern                     | linetype custom                        |
+| riempimenti (strisce scanline)   | `HATCH` solid con unione esatta (shapely) |
+| immagini                        | `IMAGE` con matrice di posizionamento  |
 
 In più:
-- **unità reali**: rileva il formato foglio (A0–A4, ANSI, Letter) e imposta
-  mm/pollici reali (`$INSUNITS`);
+
+- **unità reali**: rileva il formato foglio (A0–A4, ANSI, Letter) e imposta mm/pollici reali (`$INSUNITS`);
 - **multi-pagina**: pagine affiancate nel model space (o file separati);
-- **nero → ACI 7**, il colore "carta" che AutoCAD inverte da solo su fondi
-  chiari/scuri (le linee restano visibili ovunque);
+- **nero → ACI 7**, il colore "carta" che AutoCAD inverte da solo su fondi chiari/scuri;
 - nessun tratto reale viene perso: ogni path stroke diventa una polilinea.
 
 ## Installazione
 
 ```bash
 pip install pymupdf ezdxf shapely        # dipendenze base
-# opzionale, per il rendering di confronto:
-pip install matplotlib
+pip install matplotlib                   # opzionale, per il rendering di confronto
 ```
 
 Per l'output **DWG binario** (opzionale) installa
@@ -63,7 +70,7 @@ python gui.py
 ### Da Python
 
 ```python
-from vettoriale import Options, convert
+from ricalco import Options, convert
 
 out = convert(Options(
     input_pdf="disegno.pdf",
@@ -75,17 +82,16 @@ out = convert(Options(
 
 ## Limiti (onesti)
 
-- Funziona con **PDF vettoriali** (esportati/plottati da CAD). I PDF
-  scansionati/raster non contengono geometria: servirebbe vettorizzazione+OCR
-  (strada diversa, qualità inevitabilmente inferiore).
-- Le ellissime sono approssimate con polilinee ad alta densità.
-- Il testo vettorializzato (caratteri disegnati come curve) esce come
-  geometria, non come `TEXT`.
+- Funziona con **PDF vettoriali** (esportati/plottati da CAD). I PDF scansionati/raster
+  non contengono geometria: servirebbe vettorizzazione+OCR (strada diversa, qualità
+  inevitabilmente inferiore).
+- Le ellissi sono approssimate con polilinee ad alta densità.
+- Il testo vettorializzato (caratteri disegnati come curve) esce come geometria, non come `TEXT`.
 
 ## Struttura
 
 ```
-vettoriale/
+ricalco/
   geom.py       matematica: Bézier, fit cerchio, bulge, semplificazione
   aci.py        palette 256 colori AutoCAD + matching RGB->ACI
   extract.py    estrazione primitive dal PDF + trasformazione coordinate
